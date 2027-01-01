@@ -172,50 +172,22 @@
   2. **OpenShift Route returned `Application is not available`:**
      * *Root Cause:* OpenShift's S2I Service routed traffic to port `8080`, while `server.js` defaulted to port `3000`.
 
-* Fix: Ran oc set env deployment/s2i-node-demo PORT=8080 to align ports and serve live JSON over HTTPS.
+Fix: Ran oc set env deployment/s2i-node-demo PORT=8080 to align ports and serve live JSON over HTTPS.
 
 Project 12: Zero-Downtime Blue/Green & Canary Deployments
 
-• Repository: devops-k8s-blue-green-canary
-• Architecture:
-text [Traefik IngressRoute] ─┬─ 80% Weight ─► [svc-blue-v1 (Stable)] └─ 20% Weight ─► [svc-green-v2 (Canary)] ─► Cutover to 100% Green 
-• Errors Faced & Troubleshooting:
-	1. 404 page not found using TraefikService & weight: 0 still routing traffic:
-		• Root Cause: Traefik v3.6 blocks cross-namespace TraefikService references by default and keeps weight: 0 backends in rotation unless removed.
-		• Fix: Defined weighted services directly inside IngressRoute (80/20 split) and removed svc-blue-v1 from the route definition for a clean 100% Green cutover.
+• Repository: devops-k8s-blue-green-canary • Architecture: text [Traefik IngressRoute] ─┬─ 80% Weight ─► [svc-blue-v1 (Stable)] └─ 20% Weight ─► [svc-green-v2 (Canary)] ─► Cutover to 100% Green • Errors Faced & Troubleshooting: 1. 404 page not found using TraefikService & weight: 0 still routing traffic: • Root Cause: Traefik v3.6 blocks cross-namespace TraefikService references by default and keeps weight: 0 backends in rotation unless removed. • Fix: Defined weighted services directly inside IngressRoute (80/20 split) and removed svc-blue-v1 from the route definition for a clean 100% Green cutover.
 
 Phase 4: Observability, SRE & DevSecOps
 
-
 Project 13: Full-Stack Monitoring with Prometheus & Grafana
 
-• Repository: devops-k8s-prometheus-grafana
-• Architecture:
-text [Kubelet + kube-state-metrics] ─► [Prometheus Server (ns: monitoring)] ─► [Grafana Dashboards (Port 3000)] 
-• Errors Faced & Troubleshooting:
-	1. Grafana pod stuck at 2/3 Running & context deadline exceeded on /metrics:
-		• Root Cause: 256Mi memory limit was too tight for Grafana + two dashboard sidecars.
-		• Fix: Increased Grafana memory limit to 512Mi in values-lite.yaml and ran helm upgrade.
-	2. Login failed: Unknown error occurred in Grafana UI:
-		• Root Cause: SQLite grafana.db lock / secret mismatch after pod restart.
-		• Fix: Deleted the Grafana pod to initialize a clean emptyDir database with admin / DevOpsGrafana2026 and restarted port-forwarding.
+• Repository: devops-k8s-prometheus-grafana • Architecture: text [Kubelet + kube-state-metrics] ─► [Prometheus Server (ns: monitoring)] ─► [Grafana Dashboards (Port 3000)] • Errors Faced & Troubleshooting: 1. Grafana pod stuck at 2/3 Running & context deadline exceeded on /metrics: • Root Cause: 256Mi memory limit was too tight for Grafana + two dashboard sidecars. • Fix: Increased Grafana memory limit to 512Mi in values-lite.yaml and ran helm upgrade. 2. Login failed: Unknown error occurred in Grafana UI: • Root Cause: SQLite grafana.db lock / secret mismatch after pod restart. • Fix: Deleted the Grafana pod to initialize a clean emptyDir database with admin / DevOpsGrafana2026 and restarted port-forwarding.
 
 Project 14: Centralized Kubernetes Logging with Grafana Loki
 
-• Repository: devops-k8s-loki-logging
-• Architecture:
-text [/var/log/pods] ─► [Promtail DaemonSet] ─► [Grafana Loki (Port 3100)] ─► [Grafana Explore (LogQL)] 
-• Errors Faced & Troubleshooting:
-	1. parse error at line 1, col 1: syntax error: unexpected IDENTIFIER in Grafana Explore:
-		• Root Cause: LogQL requires curly-brace label selectors rather than empty/plain-text queries.
-		• Fix: Queried {namespace="default"} in Code mode and streamed live Nginx access logs from demo-monitored-app.
+• Repository: devops-k8s-loki-logging • Architecture: text [/var/log/pods] ─► [Promtail DaemonSet] ─► [Grafana Loki (Port 3100)] ─► [Grafana Explore (LogQL)] • Errors Faced & Troubleshooting: 1. parse error at line 1, col 1: syntax error: unexpected IDENTIFIER in Grafana Explore: • Root Cause: LogQL requires curly-brace label selectors rather than empty/plain-text queries. • Fix: Queried {namespace="default"} in Code mode and streamed live Nginx access logs from demo-monitored-app.
 
 Project 15: DevSecOps Secret Scanning & Kyverno CEL Policies
 
-• Repository: devops-k8s-devsecops-kyverno
-• Architecture:
-text [Staged Git Commit] ─► [Gitleaks Scan] ─► [kubectl apply] ─► [Kyverno v1.20 CEL ValidatingPolicy] ├─ ❌ Denies root pods / missing limits └─ ✅ Admits hardened non-root pods 
-• Errors Faced & Troubleshooting:
-	1. admission webhook "validate-policy.kyverno.svc" denied the request: kyverno.io/v1 ClusterPolicy removed in v1.20:
-		• Root Cause: Kyverno v1.20 deprecated and removed legacy ClusterPolicy creation in favor of CEL-based policies.
-		• Fix: Migrated policy to apiVersion: policies.kyverno.io/v1, kind: ValidatingPolicy using Common Expression Language (object.spec.containers.all(...)), blocking insecure-root-pod while admitting secure-compliant-app.
+• Repository: devops-k8s-devsecops-kyverno • Architecture: text [Staged Git Commit] ─► [Gitleaks Scan] ─► [kubectl apply] ─► [Kyverno v1.20 CEL ValidatingPolicy] ├─ ❌ Denies root pods / missing limits └─ ✅ Admits hardened non-root pods • Errors Faced & Troubleshooting: 1. admission webhook "validate-policy.kyverno.svc" denied the request: kyverno.io/v1 ClusterPolicy removed in v1.20: • Root Cause: Kyverno v1.20 deprecated and removed legacy ClusterPolicy creation in favor of CEL-based policies. • Fix: Migrated policy to apiVersion: policies.kyverno.io/v1, kind: ValidatingPolicy using Common Expression Language (object.spec.containers.all(...)), blocking insecure-root-pod while admitting secure-compliant-app.
